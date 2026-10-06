@@ -44,6 +44,28 @@ class NoteAttribute {
     this.leftHandFinger = -1,
     this.rightHandFinger = -1,
   }) : bendPoints = bendPoints ?? [];
+
+  NoteAttribute clone() => NoteAttribute(
+        isGhost: isGhost,
+        isDead: isDead,
+        isTieDestination: isTieDestination,
+        isTieOrigin: isTieOrigin,
+        isLetRing: isLetRing,
+        isHammerPullOrigin: isHammerPullOrigin,
+        isPalmMute: isPalmMute,
+        isStaccato: isStaccato,
+        accentuation: accentuation,
+        harmonicType: harmonicType,
+        harmonicValue: harmonicValue,
+        slideIn: slideIn,
+        slideOut: slideOut,
+        vibrato: vibrato,
+        bendPoints: bendPoints.map((p) => p.clone()).toList(),
+        trillValue: trillValue,
+        trillSpeed: trillSpeed,
+        leftHandFinger: leftHandFinger,
+        rightHandFinger: rightHandFinger,
+      );
 }
 
 /// A musical note within a [Beat].
@@ -63,6 +85,14 @@ class Note {
     this.durationPercent = 1.0,
     NoteAttribute? attribute,
   }) : attribute = attribute ?? NoteAttribute();
+
+  Note clone() => Note(
+        string: string,
+        fret: fret,
+        dynamics: dynamics,
+        durationPercent: durationPercent,
+        attribute: attribute.clone(),
+      );
 
   // Convenience shortcuts delegating to attribute
   bool get isGhost => attribute.isGhost;

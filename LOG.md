@@ -47,3 +47,51 @@
   * Batch validation across all sample `.gp3`, `.gp4`, and `.gp5` fixture files in the repository.
   * Architectural constraint test enforcing 0 `package:flutter` dependencies across `lib/`.
 * Validation results: `dart analyze` reports zero issues; `dart test` reports 12/12 passing tests.
+
+## [2026-10-06] - Phase 2: Modern Format Decoders (.gpx, .gp / GP6, GP7, GP8)
+
+### Implemented Modern Format Parsers (`lib/src/parser/`)
+* [gpx_file_system.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/parser/gpx_file_system.dart): Completely overhauled BCFZ/BCFS filesystem container extractor:
+  * High-performance, O(N) in-memory decompressor using preallocated byte buffers instead of quadratic allocations.
+  * Correct handling of BCFS 4-byte header stripping for both compressed (`BCFZ`) and uncompressed (`BCFS`) archives.
+  * Fixed sector traversal bug by isolating data pointer sector offsets from outer directory iteration offsets.
+  * Enforced 100 MB max uncompressed limit to safeguard against zip bombs and memory exhaustion attacks.
+* [gpif_parser.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/parser/gpif_parser.dart): Pure Dart XML schema traversal engine for modern Guitar Pro `score.gpif` schemas using `package:xml`:
+  * Parses `<Score>` metadata (title, subtitle, artist, album, words, music, copyright, tabber, instructions, notices).
+  * Parses `<MasterTrack>` track mappings and global tempo automations.
+  * Parses `<Tracks>` specifications (name, color, playback state, MIDI channels/programs, percussions, tunings, capos, diagram/chord collections).
+  * Parses `<MasterBars>` (time signatures, free time, double bars, sections/markers, repeat starts, repeat counts, alternate endings bitmasks, triplet feel variants, key signatures).
+  * Parses `<Bars>` (clefs, voices).
+  * Parses `<Voices>` and `<Beats>` (rhythm references, dynamics, fades, tremolo picking, chord references, text, lyrics, grace notes, whammy points, brushes, pick strokes, slap/pop, vibrato).
+  * Parses `<Notes>` (1-indexed guitar strings, fret numbers, ghost notes, dead notes, palm mutes, let ring, harmonics, bends, slides, ties, trills, fingerings).
+  * Parses `<Rhythms>` (note values including quadrupleWhole and doubleWhole, augmentation dots, primary tuplets).
+  * Assembles complete score hierarchy with proper cloning of shared beats/notes across polyphonic voices and measures.
+* [gpx_parser.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/parser/gpx_parser.dart): Decoder for Guitar Pro 6 (`.gpx`) format:
+  * Unpacks in-memory BCFZ/BCFS filesystem via `GpxFileSystem.extract()`.
+  * Extracts embedded `score.gpif` XML and decodes it via `GpifParser.parse()`.
+* [gp7_parser.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/parser/gp7_parser.dart): Decoder for Guitar Pro 7 & 8 (`.gp`) formats:
+  * Unpacks ZIP container archives in-memory using `archive` package's `ZipDecoder`.
+  * Enforces strict 100 MB extraction limits for zip bomb protection.
+  * Extracts embedded `score.gpif` (or `Content/score.gpif`) and decodes it via `GpifParser.parse()`.
+* [parser.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/parser/parser.dart): Updated unified parser facade:
+  * Added `GpFormat` enum (`gp3To5`, `gpx`, `gp7To8`).
+  * Implemented header detection via `GpParser.detectFormat()`:
+    * `PK\x03\x04`, `PK\x05\x06`, `PK\x07\x08` -> routes to `Gp7Parser.parse()`.
+    * `BCFZ`, `BCFS` -> routes to `GpxParser.parse()`.
+    * `FICHIER GUITAR PRO v` -> routes to `Gp3To5Parser.parse()`.
+  * Exports all decoders and data readers.
+
+### Enhanced Pure Dart Data Models (`lib/src/model/`)
+* [enums.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/model/enums.dart): Added `DurationValue.doubleWhole`, `DurationValue.quadrupleWhole`, `HarmonicType.feedback`, `AccentuationType.tenuto`, `FadeType.fadeOut`, `FadeType.volumeSwell`, and extended `TripletFeel` enum values.
+* [beat.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/model/beat.dart): Added deep `clone()` methods to `Beat`, `BendPoint`, `Automation`, and `TremoloPickingEffect`.
+* [note.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/model/note.dart): Added deep `clone()` methods to `Note` and `NoteAttribute`.
+
+### Verification & Testing
+* Expanded [test/parser_test.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/test/parser_test.dart):
+  * Added `Gp6Parser (.gpx) Real-World Fixtures` testing `bends.gpx`, `accentuations.gpx`, `chords.gpx`, and batch validation across all 35 `.gpx` test files in `guitarpro6/`.
+  * Added `Gp7Parser (.gp) Real-World Fixtures` testing `bends.gp`, `serenade.gp`, and batch validation across all 52 `.gp` test files in `guitarpro7/`.
+  * Added `Gp8Parser (.gp) Real-World Fixtures` testing `bank-change.gp`, `beat-tempo-change.gp`, and batch validation across all 45 `.gp` test files in `guitarpro8/`.
+  * Added `Format Detection & Defensive Parsing` testing automatic detection of ZIP, BCFZ, and legacy headers, plus invalid/corrupt archive rejections.
+  * Verified architectural constraints: 0 `package:flutter` dependencies across `lib/`.
+* Validation results: `dart analyze` reports zero issues; `dart test` reports 27/27 passing tests (100% of all GP3, GP4, GP5, GP6, GP7, and GP8 test suites pass).
+

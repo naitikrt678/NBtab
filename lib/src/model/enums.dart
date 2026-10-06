@@ -7,11 +7,17 @@ enum DurationValue {
   sixteenth,
   thirtySecond,
   sixtyFourth,
-  hundredTwentyEighth;
+  hundredTwentyEighth,
+  doubleWhole,
+  quadrupleWhole;
 
   /// Duration in quarter-note ticks (quarter = 960).
   int get ticks {
     switch (this) {
+      case DurationValue.quadrupleWhole:
+        return 15360;
+      case DurationValue.doubleWhole:
+        return 7680;
       case DurationValue.whole:
         return 3840;
       case DurationValue.half:
@@ -79,6 +85,7 @@ enum AccentuationType {
   none,
   normal,
   heavy,
+  tenuto,
 }
 
 /// Harmonic effect types.
@@ -89,6 +96,7 @@ enum HarmonicType {
   tap,
   pinch,
   semi,
+  feedback,
 }
 
 /// Slide-in techniques.
@@ -132,6 +140,8 @@ enum PickStroke {
 enum FadeType {
   none,
   fadeIn,
+  fadeOut,
+  volumeSwell,
 }
 
 /// Grace note timing.
@@ -146,6 +156,10 @@ enum TripletFeel {
   none,
   triplet8th,
   triplet16th,
+  dotted8th,
+  dotted16th,
+  scottish8th,
+  scottish16th,
 }
 
 /// Automation parameter targets.

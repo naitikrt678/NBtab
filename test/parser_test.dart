@@ -283,6 +283,194 @@ void main() {
     });
   });
 
+  group('Gp6Parser (.gpx) Real-World Fixtures', () {
+    test('parses guitarpro6 bends.gpx correctly with bend points', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro6/bends.gpx');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.isNotEmpty, isTrue);
+
+      bool foundBend = false;
+      for (final track in score.tracks) {
+        for (final measure in track.measures) {
+          for (final voice in measure.voices) {
+            for (final beat in voice.beats) {
+              for (final note in beat.notes) {
+                if (note.bendPoints.isNotEmpty) {
+                  foundBend = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(foundBend, isTrue);
+    });
+
+    test('parses guitarpro6 accentuations.gpx correctly', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro6/accentuations.gpx');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.isNotEmpty, isTrue);
+      expect(score.tempo, greaterThan(0));
+    });
+
+    test('parses guitarpro6 chords.gpx correctly', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro6/chords.gpx');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.tracks.first.mainStaff.chords.isNotEmpty, isTrue);
+    });
+
+    test('batch parses all guitarpro6 test files without errors', () {
+      final dir = Directory('alphaTab-develop/packages/alphatab/test-data/guitarpro6');
+      if (!dir.existsSync()) return;
+
+      for (final entity in dir.listSync()) {
+        if (entity is File && entity.path.endsWith('.gpx')) {
+          final bytes = entity.readAsBytesSync();
+          final score = GpParser.parse(bytes);
+          expect(score.masterBars.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+          expect(score.tracks.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+        }
+      }
+    });
+  });
+
+  group('Gp7Parser (.gp) Real-World Fixtures', () {
+    test('parses guitarpro7 bends.gp correctly with bend points', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro7/bends.gp');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.isNotEmpty, isTrue);
+
+      bool foundBend = false;
+      for (final track in score.tracks) {
+        for (final measure in track.measures) {
+          for (final voice in measure.voices) {
+            for (final beat in voice.beats) {
+              for (final note in beat.notes) {
+                if (note.bendPoints.isNotEmpty) {
+                  foundBend = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(foundBend, isTrue);
+    });
+
+    test('parses guitarpro7 serenade.gp (multi-measure song) correctly', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro7/serenade.gp');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.length, greaterThan(10));
+    });
+
+    test('batch parses all guitarpro7 test files without errors', () {
+      final dir = Directory('alphaTab-develop/packages/alphatab/test-data/guitarpro7');
+      if (!dir.existsSync()) return;
+
+      for (final entity in dir.listSync()) {
+        if (entity is File && entity.path.endsWith('.gp')) {
+          final bytes = entity.readAsBytesSync();
+          final score = GpParser.parse(bytes);
+          expect(score.masterBars.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+          expect(score.tracks.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+        }
+      }
+    });
+  });
+
+  group('Gp8Parser (.gp) Real-World Fixtures', () {
+    test('parses guitarpro8 bank-change.gp correctly', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro8/bank-change.gp');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.isNotEmpty, isTrue);
+    });
+
+    test('parses guitarpro8 beat-tempo-change.gp correctly', () {
+      final file = File('alphaTab-develop/packages/alphatab/test-data/guitarpro8/beat-tempo-change.gp');
+      if (!file.existsSync()) return;
+
+      final bytes = file.readAsBytesSync();
+      final score = GpParser.parse(bytes);
+
+      expect(score.tracks.isNotEmpty, isTrue);
+      expect(score.masterBars.isNotEmpty, isTrue);
+    });
+
+    test('batch parses all guitarpro8 test files without errors', () {
+      final dir = Directory('alphaTab-develop/packages/alphatab/test-data/guitarpro8');
+      if (!dir.existsSync()) return;
+
+      for (final entity in dir.listSync()) {
+        if (entity is File && entity.path.endsWith('.gp')) {
+          final bytes = entity.readAsBytesSync();
+          final score = GpParser.parse(bytes);
+          expect(score.masterBars.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+          expect(score.tracks.isNotEmpty, isTrue, reason: 'Failed on ${entity.path}');
+        }
+      }
+    });
+  });
+
+  group('Format Detection & Defensive Parsing', () {
+    test('detects GpFormat.gp7To8 for PK zip header', () {
+      final zipHeader = Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 0, 0]);
+      expect(GpParser.detectFormat(zipHeader), equals(GpFormat.gp7To8));
+    });
+
+    test('detects GpFormat.gpx for BCFZ header', () {
+      final gpxHeader = Uint8List.fromList([0x42, 0x43, 0x46, 0x5A, 0, 0]);
+      expect(GpParser.detectFormat(gpxHeader), equals(GpFormat.gpx));
+    });
+
+    test('detects GpFormat.gp3To5 for FICHIER GUITAR PRO header', () {
+      const v = 'FICHIER GUITAR PRO v5.00';
+      final gpHeader = Uint8List.fromList([v.length, ...latin1.encode(v)]);
+      expect(GpParser.detectFormat(gpHeader), equals(GpFormat.gp3To5));
+    });
+
+    test('throws FormatException on unknown format header', () {
+      final badBytes = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(() => GpParser.parse(badBytes), throwsFormatException);
+    });
+
+    test('rejects corrupted/empty zip as invalid GP archive', () {
+      final corruptZip = Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 0, 0, 0, 0]);
+      expect(() => GpParser.parse(corruptZip), throwsFormatException);
+    });
+  });
+
   group('Architecture & Dependency Constraints', () {
     test('enforces zero package:flutter dependencies in lib/', () {
       final libDir = Directory('lib');

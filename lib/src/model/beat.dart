@@ -9,6 +9,8 @@ class BendPoint {
   bool vibrato;
 
   BendPoint({this.offset = 0, this.value = 0, this.vibrato = false});
+
+  BendPoint clone() => BendPoint(offset: offset, value: value, vibrato: vibrato);
 }
 
 /// A chord diagram and fingering definition.
@@ -42,12 +44,22 @@ class Automation {
     this.text = '',
     this.ratioPosition = 0.0,
   });
+
+  Automation clone() => Automation(
+        type: type,
+        value: value,
+        isLinear: isLinear,
+        text: text,
+        ratioPosition: ratioPosition,
+      );
 }
 
 /// Tremolo picking configuration.
 class TremoloPickingEffect {
   int marks; // 1 = 8th, 2 = 16th, 3 = 32nd
   TremoloPickingEffect({this.marks = 0});
+
+  TremoloPickingEffect clone() => TremoloPickingEffect(marks: marks);
 }
 
 /// A musical beat holding notes, rhythm, and expressive articulations.
@@ -126,5 +138,38 @@ class Beat {
   void addGraceBeat(Beat beat) {
     beat.voice = voice;
     graceBeats.add(beat);
+  }
+
+  Beat clone() {
+    final b = Beat(
+      index: index,
+      duration: duration,
+      dots: dots,
+      isEmpty: isEmpty,
+      tupletNumerator: tupletNumerator,
+      tupletDenominator: tupletDenominator,
+      chord: chord,
+      chordId: chordId,
+      text: text,
+      lyrics: List<String>.from(lyrics),
+      dynamics: dynamics,
+      fade: fade,
+      vibrato: vibrato,
+      brushType: brushType,
+      brushDuration: brushDuration,
+      pickStroke: pickStroke,
+      tap: tap,
+      slap: slap,
+      pop: pop,
+      tremoloPicking: tremoloPicking?.clone(),
+      whammyBarPoints: whammyBarPoints.map((p) => p.clone()).toList(),
+      automations: automations.map((a) => a.clone()).toList(),
+      graceType: graceType,
+      graceBeats: graceBeats.map((g) => g.clone()).toList(),
+    );
+    for (final n in notes) {
+      b.addNote(n.clone());
+    }
+    return b;
   }
 }
