@@ -95,3 +95,30 @@
   * Verified architectural constraints: 0 `package:flutter` dependencies across `lib/`.
 * Validation results: `dart analyze` reports zero issues; `dart test` reports 27/27 passing tests (100% of all GP3, GP4, GP5, GP6, GP7, and GP8 test suites pass).
 
+## [2026-12-08] - Phase 3: Layout & Geometry Engine (Pure Dart)
+
+### Implemented Pure Dart Geometry, Config & Spacing (`lib/src/layout/`)
+* [geometry.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/geometry.dart): Added immutable 2D primitives (`NbPoint`, `NbSize`, `NbRect`) with containment, overlap, translation, and scaling operations.
+* [layout_config.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/layout_config.dart): Added `LayoutMode` (`page`, `horizontal`), `StaveDisplayMode` (`tabOnly`, `scoreOnly`, `scoreAndTab`), `NbPadding`, and `NbLayoutConfig` supporting viewport width wrapping, zoom/scale factor, active track filtering, bars-per-row, stretch force, and spacing ratio.
+* [bar_layouting_info.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/bar_layouting_info.dart): Implemented `Spring` and `BarLayoutingInfo` pre-pass horizontal solver using alphaTab's power-law/logarithmic spring formula (`phi = (duration / minDuration)^log2(spacingRatio)`), minimum stretch force collision guards, grace-beat pre-spring reservation, and system-wide `minDuration` reconciliation.
+
+### Implemented Immutable Layout Tree, Spatial Indexing & Engine (`lib/src/layout/`)
+* [layout_result.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/layout_result.dart): Added immutable layout hierarchy (`ScoreLayout`, `SystemLayout`, `MeasureLayout`, `StaffLayout`, `VoiceLayout`, `BeatLayout`, `NoteLayout`, `BeamGroup`, `HeaderElement`, `LayoutHitResult`, `CursorPosition`) with O(log N) binary-search spatial hit-testing (`hitTest`, `systemAtY`, `measureAtX`, `visibleSystems`, `visibleMeasures`) and O(1) measure-indexed playback cursor interpolation (`cursorAtTick`, `cursorAt`).
+* [score_layout_engine.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/score_layout_engine.dart): Implemented `ScoreLayoutEngine.compute()` translating `Score` models into scaled 2D geometry:
+  * Page wrapping vs. horizontal single-row layout with fixed-overhead bar justification.
+  * Cross-track/cross-voice beat X alignment at shared tick positions.
+  * Guitar tablature geometry (4, 6, 7, and 8-string layouts, fret bounds, bend/slide/articulation offsets).
+  * Standard notation geometry (5-line staves, `g2`/`f4`/`c3`/`c4` clef Y-mapping, key-signature-aware accidental resolution with chord collision staggering, ledger lines, stem direction/length calculation, and `BeamGroup` slope/tuplet placement).
+  * Measure headers and markers (clefs, key signatures, time signatures, repeats, barlines, tempos, section markers, alternate endings).
+* [layout.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/src/layout/layout.dart) & [lib/nbtab.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/lib/nbtab.dart): Exported all public layout classes and configurations.
+
+### Verification & Testing
+* Created [test/layout_test.dart](file:///c:/Users/NTK-WIN/Desktop/projects/NBtab/test/layout_test.dart): Verified zero `package:flutter` imports in `lib/src/layout/`, geometry primitives, page vs. horizontal wrapping across viewport widths and zoom scales, stave display modes, 4/6/7/8-string tab layouts and articulations, treble/bass/alto clef Y-mapping, accidental collision staggering, beam grouping, dense subdivisions with tuplets and grace notes, multi-track Y-stacking and beat alignment, spatial hit-testing, and playback cursor interpolation.
+* Validation results: `dart analyze lib test` reports 0 issues; `dart test` reports 38/38 passing tests (11 new layout tests + 27 existing parser tests).
+
+## [2026-12-24] - Repository Cleanup & Full Commit
+* Removed all `.gitignore` files across the `NBtab` working directory (root `.gitignore` and 6 nested `.gitignore` files under `alphaTab-develop/`).
+* Staged and committed the entire `NBtab` working directory (including Phase 3 layout engine, tests, and `alphaTab-develop/`).
+
+
+
