@@ -415,6 +415,19 @@ class NbTabTimeline {
     );
   }
 
+  /// Converts a [masterBarIndex] and optional [tickOffsetInBar] back to the
+  /// first matching absolute tick on the unrolled timeline, or null if not found.
+  int? tickAtMasterBar(int masterBarIndex, [double tickOffsetInBar = 0]) {
+    for (var i = 0; i < masterBarSequence.length; i++) {
+      if (masterBarSequence[i] == masterBarIndex) {
+        final start = barStartTicks[i];
+        final end = i + 1 < barStartTicks.length ? barStartTicks[i + 1] : totalTicks;
+        return (start + tickOffsetInBar.round()).clamp(start, math.max(start, end));
+      }
+    }
+    return null;
+  }
+
   /// Forces cursor/audio callback position for [ms] of playback time.
   NbPlaybackPosition positionAtTimeMs(double ms) =>
       positionAtTick(tickAtTimeMs(ms));

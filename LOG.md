@@ -188,3 +188,29 @@ test notes
   * Output: `example/build/app/outputs/flutter-apk/app-release.apk` (15.8 MB).
   * Verified ABI contents: only `lib/arm64-v8a/libapp.so` and `lib/arm64-v8a/libflutter.so`; both are ELF 64-bit ARM aarch64 shared objects.
 * Verification: `flutter analyze` in `example/` reports 0 issues; arm64 release APK build succeeded.
+
+## [2026-12-27] - Audio Playback, Tap-to-Seek, Tab-Only Mode & GP File Import
+
+### Pure Dart Synth & Timeline (`lib/src/synth/`)
+* [timeline.dart](lib/src/synth/timeline.dart): Added `NbTabTimeline.tickAtMasterBar(int masterBarIndex, [double tickOffsetInBar = 0])` to map layout hit-test results back to unrolled absolute playback ticks.
+* [audio_output.dart](lib/src/synth/audio_output.dart): Added `NbTabSeekableAudioOutput` (implementing `NbTabAudioOutput`) with `seek(double timeMs)` so existing `NbTabAudioOutput` implementations remain backward-compatible.
+* [playback_clock.dart](lib/src/synth/playback_clock.dart): Updated `NbTabPlaybackClock.seekTick()` to forward seek timestamps to `NbTabSeekableAudioOutput` backends.
+* [pcm_synth.dart](lib/src/synth/pcm_synth.dart) & [synth.dart](lib/src/synth/synth.dart): Added pure Dart `NbTabPcmSynth` (zero Flutter imports) that renders `NbTabTimeline` events to 16-bit mono PCM (`renderPcm`) and RIFF/WAVE bytes (`renderWav` / `encodeWav`) using damped-harmonic synthesis for pitched notes and percussive noise/kick bursts for MIDI channel 9 drums.
+
+### Tap-to-Seek (`lib/src/rendering/`)
+* [nb_tab_viewer.dart](lib/src/rendering/nb_tab_viewer.dart): Added `onTapUp` handler on `GestureDetector` that converts tap coordinates using the current horizontal/vertical scroll offsets, calls `ScoreLayout.hitTest()`, resolves the beat/measure tick via `NbTabTimeline.tickAtMasterBar()`, and invokes `NbTabController.seekTick()`.
+
+### Example App (`example/`)
+* [MainActivity.kt](example/android/app/src/main/kotlin/com/example/nbtab_example/MainActivity.kt):
+  * Added `nbtab_example/audio` `MethodChannel` backed by Android `MediaPlayer` on a temp WAV file in `cacheDir` (`load`, `play`, `pause`, `stop`, `seek`, `dispose`).
+  * Added `nbtab_example/file_picker` `MethodChannel` launching `Intent.ACTION_OPEN_DOCUMENT` to import Guitar Pro files and returning `{name, bytes}`.
+* [main.dart](example/lib/main.dart):
+  * Replaced `_LoggingAudioOutput` with `_PlatformPcmAudioOutput` (implements `NbTabSeekableAudioOutput`), rendering the timeline via `NbTabPcmSynth.renderWav()` in a background isolate (`compute`) and playing it through `nbtab_example/audio`.
+  * Added a `SegmentedButton<StaveDisplayMode>` (`Tab` / `Sheet` / `Both`) wired to `NbTabController.staveDisplayMode`.
+  * Added an **Import GP file** `IconButton` in the `AppBar` invoking `nbtab_example/file_picker`, with a local file-path dialog fallback on platforms without the Android channel.
+
+### Notes
+* `flutter analyze` and `flutter test` could not be executed in the current sandbox because `/home/naitikbehera/Development/flutter/bin` is not accessible inside the sandbox.
+
+## [2026-12-27] - Fix Tap-to-Seek Compile Error
+* [nb_tab_viewer.dart](lib/src/rendering/nb_tab_viewer.dart): Replaced non-existent `hit.beatLayout!.beat.absoluteDisplayStart` with `hit.beatLayout!.startTick` in `_onTapUp()` to match `BeatLayout` (and `ScoreLayout.cursorAtTick()`).

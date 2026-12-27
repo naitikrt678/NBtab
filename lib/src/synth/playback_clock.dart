@@ -108,6 +108,10 @@ class NbTabPlaybackClock {
       _anchorTimeMs = _timeMs;
       _anchorNowMs = _now();
     }
+    final out = output;
+    if (out is NbTabSeekableAudioOutput) {
+      out.seek(_timeMs);
+    }
     onPosition?.call(_position);
   }
 

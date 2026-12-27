@@ -20,3 +20,9 @@ abstract class NbTabAudioOutput {
   /// Releases backend resources.
   void dispose();
 }
+
+/// Optional extension for [NbTabAudioOutput] backends that support seeking.
+abstract class NbTabSeekableAudioOutput implements NbTabAudioOutput {
+  /// Seeks playback to [timeMs] from the start of the loaded timeline.
+  void seek(double timeMs);
+}

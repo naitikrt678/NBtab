@@ -62,6 +62,39 @@ class _NbTabViewerState extends State<NbTabViewer> {
     _zoomStart = widget.controller.zoom;
   }
 
+  void _onTapUp(TapUpDetails details) {
+    final controller = widget.controller;
+    final offsetX = _horizontal.hasClients ? _horizontal.offset : 0.0;
+    final offsetY = _vertical.hasClients ? _vertical.offset : 0.0;
+    final x = details.localPosition.dx + offsetX;
+    final y = details.localPosition.dy + offsetY;
+
+    final hit = controller.layout.hitTest(x, y);
+    if (hit == null) return;
+
+    final timeline = controller.timeline;
+    final barStart = timeline.tickAtMasterBar(hit.masterBar.index);
+    if (barStart == null) return;
+
+    double tickOffset = 0.0;
+    if (hit.beatLayout != null) {
+      tickOffset = hit.beatLayout!.startTick.toDouble();
+    } else {
+      final bounds = hit.measureLayout.bounds;
+      if (bounds.width > 0) {
+        final fraction = ((x - bounds.left) / bounds.width).clamp(0.0, 1.0);
+        final nextBarStart = timeline.tickAtMasterBar(hit.masterBar.index + 1) ??
+            timeline.totalTicks;
+        final barTicks = math.max(0, nextBarStart - barStart);
+        tickOffset = fraction * barTicks;
+      }
+    }
+
+    final targetTick =
+        timeline.tickAtMasterBar(hit.masterBar.index, tickOffset) ?? barStart;
+    controller.seekTick(targetTick);
+  }
+
   void _onScaleUpdate(ScaleUpdateDetails details) {
     if (details.pointerCount >= 2) {
       final next = (_zoomStart * details.scale * 100).round() / 100.0;
@@ -116,6 +149,7 @@ class _NbTabViewerState extends State<NbTabViewer> {
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTapUp: _onTapUp,
           onScaleStart: _onScaleStart,
           onScaleUpdate: _onScaleUpdate,
           child: SingleChildScrollView(
