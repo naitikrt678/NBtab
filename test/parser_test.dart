@@ -472,9 +472,15 @@ void main() {
   });
 
   group('Architecture & Dependency Constraints', () {
-    test('enforces zero package:flutter dependencies in lib/', () {
-      final libDir = Directory('lib');
-      final dartFiles = libDir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
+    test('enforces zero package:flutter dependencies in pure Dart core', () {
+      final pureDirs = ['model', 'parser', 'layout', 'synth']
+          .map((d) => Directory('lib/src/$d'))
+          .toList();
+      final dartFiles = <File>[
+        File('lib/nbtab.dart'),
+        for (final dir in pureDirs)
+          ...dir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')),
+      ];
 
       for (final file in dartFiles) {
         final content = file.readAsStringSync();

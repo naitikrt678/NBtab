@@ -122,3 +122,69 @@
 
 
 test notes
+## [2026-12-27] - Phase 4: Flutter Presentation Layer
+
+### Baseline Check & Repo Fixes
+* Resolved missing package dependencies with `flutter pub get --offline` (online `dart pub get` timed out during download). Baseline after resolve: `dart analyze lib test` 0 issues, 38/38 tests passing.
+* Updated the architecture constraint test in `test/parser_test.dart` to enforce zero `package:flutter` imports in the pure Dart core (`lib/src/model/`, `lib/src/parser/`, `lib/src/layout/`, `lib/src/synth/`, `lib/nbtab.dart`) now that `lib/src/rendering/` is the Flutter layer.
+* Converted `pubspec.yaml` to a Flutter package (added `flutter` SDK dependency and `flutter_test` dev dependency; pure Dart core directories remain Flutter-free).
+
+### Implemented Flutter Rendering Layer (`lib/src/rendering/`)
+* [score_painter.dart](lib/src/rendering/score_painter.dart): Added `NbScoreTheme` and `ScorePainter extends CustomPainter` consuming immutable `ScoreLayout`:
+  * Pre-builds all `Paint`, immutable normalized `Path` musical symbols (noteheads, flags, clefs, rests, accidentals, tie, slur, slide, bend, vibrato, harmonic, accent), and `TextPainter` glyphs once in the constructor; `paint()` creates no `Paint`/`Path`/`TextPainter`.
+  * Viewport culling through `ScoreLayout.visibleSystems()` and `ScoreLayout.visibleMeasures()` plus per-element bounds checks.
+  * Draws standard notation (5-line staves, hollow/filled noteheads, ledger lines, accidentals, rests, stems, flags, beams, tuplets), tablature (4/6/7/8 strings, fret numbers, ghost `(n)`, dead `X`), headers/barlines/repeats/clefs/key signatures/time signatures, tempo/section/alternate-ending markers, system accolade, and guitar techniques (bends, slides, harmonics, vibrato, palm mutes, staccato/accent, ties, hammer/pull slurs, grace notes).
+* [nb_tab_controller.dart](lib/src/rendering/nb_tab_controller.dart): Added `NbTabController extends ChangeNotifier` managing score, cached `ScoreLayout`, zoom (`0.25`–`4.0`), `LayoutMode`, `StaveDisplayMode`, active track filtering, viewport width, and theme.
+* [nb_tab_viewer.dart](lib/src/rendering/nb_tab_viewer.dart): Added `NbTabViewer` widget with `LayoutBuilder` viewport width sync, pinch zoom and single-finger pan gestures, two-axis scrolling with viewport rect passed to `ScorePainter`.
+* [rendering.dart](lib/src/rendering/rendering.dart) & [nbtab_flutter.dart](lib/nbtab_flutter.dart): Added rendering barrel and Flutter public barrel exporting `nbtab.dart` + rendering APIs while keeping `lib/nbtab.dart` pure Dart.
+
+### Verification & Testing
+* Added [test/flutter_rendering_test.dart](test/flutter_rendering_test.dart): architecture boundary check, controller state tests, painter glyph caching & full-feature paint smoke tests across 4/6/7/8 strings and all stave modes, viewport culling test, `shouldRepaint` test, widget render/viewport sync test, pinch-zoom and drag-pan gesture tests, and a golden test (`test/goldens/nb_tab_viewer.png`).
+* Validation results: `flutter analyze` reports 0 issues; `flutter test` reports 47/47 passing tests (38 existing parser/layout tests + 9 new rendering tests).
+
+## [2026-12-27] - Phase 5: Audio Engine & Playback Synchronization
+
+### Implemented Pure Dart MIDI Timeline (`lib/src/synth/`)
+* [timeline.dart](lib/src/synth/timeline.dart): Added `NbTabTimeline.fromScore()` generating deterministic tick/time-ordered `NbMidiEvent`s (`tempo`, `program`, `bend`, `dynamics`, `noteOff`, `noteOn`):
+  * Expands repeats and alternate endings using repeat-group/iteration logic matching alphaTab's playback controller.
+  * Applies time signatures, tempo automations (master bar ratio-position and beat-level), performance dynamics, MIDI programs/channels, pitch bend points, ties (merged note-on/note-off spans), tuplets, dots, and triplet feels (triplet/dotted/Scottish 8th and 16th pairs).
+  * Filters muted tracks and honors solo tracks; builds a tempo map with tick/millisecond conversion and bar/beat cursor positions (`positionAtTick`, `timeMsAtTick`, `tickAtTimeMs`).
+* [audio_output.dart](lib/src/synth/audio_output.dart): Added abstract `NbTabAudioOutput` backend interface (`load`, `play`, `pause`, `stop`, `dispose`).
+* [playback_clock.dart](lib/src/synth/playback_clock.dart): Added pure Dart `NbTabPlaybackClock` mapping elapsed time to timeline positions, with play/pause/stop/seek, periodic updates, injectable clock, and optional audio output transport hooks.
+* [synth.dart](lib/src/synth/synth.dart) & [lib/nbtab.dart](lib/nbtab.dart): Exported the synth API from the pure Dart barrel.
+
+### Playback Cursor Integration (`lib/src/rendering/`)
+* [nb_tab_controller.dart](lib/src/rendering/nb_tab_controller.dart): Added lazy `timeline`, `cursor`, `isPlaying`, `playbackTick`, and `play()`/`pause()`/`stop()` transport controls. Position callbacks resolve the cursor via `ScoreLayout.cursorAtTick()` and notify listeners; score changes reset playback.
+* [score_painter.dart](lib/src/rendering/score_painter.dart) & [nb_tab_viewer.dart](lib/src/rendering/nb_tab_viewer.dart): Added optional `cursor` rendering using the theme accent color and passed `NbTabController.cursor` into the painter.
+
+### Verification & Testing
+* Added [test/synth_test.dart](test/synth_test.dart): architecture check for zero `package:flutter` imports in `lib/src/synth/`, tempo-change millisecond mapping, repeat unrolling, alternate-ending iteration selection, tie merging, tuplet durations and triplet-feel timing, mute/solo track filtering, dynamics/program/bend/velocity events, and playback clock position/output/transport behavior.
+* Added a controller playback test in [test/flutter_rendering_test.dart](test/flutter_rendering_test.dart) verifying the clock drives `NbTabController.cursor` via `ScoreLayout.cursorAtTick`.
+* Validation results: `flutter analyze` reports 0 issues; `flutter test` reports 57/57 passing tests.
+
+## [2026-12-27] - Playback Cursor Golden & Example App
+
+### Playback Cursor Coverage
+* Updated [test/flutter_rendering_test.dart](test/flutter_rendering_test.dart):
+  * Extended `shouldRepaint` test to verify cursor changes trigger repaint.
+  * Added `ScorePainter` active cursor paint smoke test.
+  * Added widget golden test `golden: playback cursor line` seeking via `NbTabController.seekTick()` and generating [test/goldens/nb_cursor.png](test/goldens/nb_cursor.png).
+* Added `NbTabController.seekTick()` and `refreshTimeline()` (refactored shared clock creation) in [lib/src/rendering/nb_tab_controller.dart](lib/src/rendering/nb_tab_controller.dart).
+
+### Minimal Example App (`example/`)
+* Added [example/pubspec.yaml](example/pubspec.yaml) depending on `nbtab` via path with bundled asset [example/assets/nightwish.gp5](example/assets/nightwish.gp5) (copied from `alphaTab-develop/packages/alphatab/test-data/guitarpro5/nightwish.gp5`).
+* Added [example/lib/main.dart](example/lib/main.dart): loads the bundled fixture with `GpParser.parse()`, displays it in `NbTabViewer`, provides play/pause/stop/seek controls, logging `NbTabAudioOutput`, and per-track mute/solo `FilterChip` toggles that call `refreshTimeline()`.
+
+### Verification & Testing
+* Ran `flutter pub get --offline` in `example/`.
+* `flutter analyze` (root): 0 issues; `flutter analyze` (`example/`): 0 issues.
+* `flutter test`: 59/59 passing tests (including the new cursor golden).
+
+## [2026-12-27] - Android arm64 Build Check
+
+* Generated the Android platform scaffold for [example/](example/) using `flutter create --platforms=android --project-name nbtab_example .`.
+* Removed the auto-generated `example/test/widget_test.dart` (referenced a non-existent `MyApp`) and `example/analysis_options.yaml` (included missing `flutter_lints`), so `example/` analyzes cleanly.
+* Built the arm64 release APK: `cd example && flutter build apk --release --target-platform android-arm64`.
+  * Output: `example/build/app/outputs/flutter-apk/app-release.apk` (15.8 MB).
+  * Verified ABI contents: only `lib/arm64-v8a/libapp.so` and `lib/arm64-v8a/libflutter.so`; both are ELF 64-bit ARM aarch64 shared objects.
+* Verification: `flutter analyze` in `example/` reports 0 issues; arm64 release APK build succeeded.

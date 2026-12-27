@@ -1,0 +1,17 @@
+name: nbtab_example
+description: Minimal Nbtab playback example.
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nbtab:
+    path: ../
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/nightwish.gp5

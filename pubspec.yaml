@@ -7,9 +7,13 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  flutter:
+    sdk: flutter
   archive: ^3.6.1
   xml: ^6.5.0
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   test: ^1.25.0
   lints: ^3.0.0
