@@ -148,5 +148,3 @@ Current test coverage includes **57/57 passing tests** and **0 analyzer issues**
 * `lib/src/model/`, `lib/src/parser/`, `lib/src/layout/`, and `lib/src/synth/` must contain **zero `package:flutter` imports**.
 * Minimal dependencies (`archive`, `xml`).
 
-```
-
